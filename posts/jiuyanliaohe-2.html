@@ -7,11 +7,13 @@
 <style>
   * { box-sizing:border-box; }
   body { margin:0; background:#f5f6f5; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:#222; }
-  .toolbar { position:sticky; top:0; z-index:9; display:flex; gap:10px; align-items:center; justify-content:center;
+  .toolbar { position:sticky; top:0; z-index:9; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;
              padding:12px; background:#fff; border-bottom:1px solid #e8e8e8; }
-  .toolbar button { border:0; border-radius:6px; padding:9px 22px; font-size:14px; cursor:pointer; }
-  .btn-copy { background:#2f5d45; color:#fff; }
+  .toolbar button { border-radius:6px; padding:9px 20px; font-size:14px; cursor:pointer; }
+  .btn-copy { background:#2f5d45; color:#fff; border:1px solid #2f5d45; }
   .btn-copy:hover { filter:brightness(1.08); }
+  .btn-soft { background:#fff; color:#2f5d45; border:1px solid #2f5d45; }
+  .btn-soft:hover { background:#eef4f0; }
   .toolbar span { font-size:12px; color:#666; }
   .toast { position:fixed; left:50%; bottom:40px; transform:translateX(-50%) translateY(20px);
            background:rgba(0,0,0,.82); color:#fff; padding:10px 20px; border-radius:6px;
@@ -21,8 +23,10 @@
 </head>
 <body>
 <div class="toolbar">
-  <button class="btn-copy" id="copyBtn" type="button">复制到公众号</button>
-  <span>点一下即可复制全文（含排版），到公众号编辑器 Ctrl/Cmd+V 粘贴</span>
+  <button class="btn-soft" id="copyTitleBtn" type="button">复制标题</button>
+  <button class="btn-soft" id="copyCoverBtn" type="button">复制封面</button>
+  <button class="btn-copy" id="copyBtn" type="button">复制正文</button>
+  <span>标题、封面、正文分别复制，到公众号对应位置粘贴</span>
 </div>
 
 <div id="article" style="max-width:677px;margin:24px auto 60px;background:#fff;padding:24px 20px 40px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;">
@@ -62,34 +66,69 @@
 <div class="toast" id="toast"></div>
 <script>
 (function () {
-  var btn = document.getElementById('copyBtn');
   var toast = document.getElementById('toast');
+  var article = document.getElementById('article');
   function show(msg) {
     toast.textContent = msg; toast.classList.add('on');
-    setTimeout(function () { toast.classList.remove('on'); }, 2400);
+    setTimeout(function () { toast.classList.remove('on'); }, 2600);
   }
+  // 纯文本复制降级（标题、封面URL 用；正文不用这条，正文要保留排版）
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { show(okMsg); })
+        .catch(function () { fallbackText(text, okMsg); });
+    } else { fallbackText(text, okMsg); }
+  }
+  function fallbackText(text, okMsg) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    show(ok ? okMsg : '复制失败，请手动选中复制');
+  }
+  // 复制标题：h1 的纯文本
+  document.getElementById('copyTitleBtn').addEventListener('click', function () {
+    var h1 = article.querySelector('h1');
+    if (!h1) { show('没找到标题'); return; }
+    copyText(h1.textContent.trim(), '标题已复制，去公众号标题栏粘贴');
+  });
+  // 复制封面：优先复制图片本身；微信图床跨域取不到时降级复制图片链接
+  document.getElementById('copyCoverBtn').addEventListener('click', function () {
+    var img = article.querySelector('img');
+    if (!img || !img.src) { show('没找到封面图'); return; }
+    var url = img.src;
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && window.fetch) {
+      fetch(url, { mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error('fetch failed');
+        return r.blob();
+      }).then(function (blob) {
+        var type = (blob.type && blob.type.indexOf('image') === 0) ? blob.type : 'image/png';
+        return navigator.clipboard.write([new ClipboardItem(Object.defineProperty({}, type, { value: blob, enumerable: true }))]);
+      }).then(function () { show('封面图片已复制，到公众号封面处粘贴'); })
+        .catch(function () { copyText(url, '已复制封面图链接（图片跨域，微信图床需手动下载后上传）'); });
+    } else {
+      copyText(url, '已复制封面图链接（当前环境不支持复制图片）');
+    }
+  });
+  // 复制正文：富文本优先，失败走富文本降级，绝不纯文本
   function copyRich(html) {
     var div = document.createElement('div');
     div.contentEditable = 'true';
-    div.style.position = 'fixed';
-    div.style.left = '-9999px';
-    div.style.top = '0';
+    div.style.position = 'fixed'; div.style.left = '-9999px'; div.style.top = '0';
     div.innerHTML = html;
     document.body.appendChild(div);
     var range = document.createRange();
     range.selectNodeContents(div);
     var sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
+    sel.removeAllRanges(); sel.addRange(range);
     div.focus();
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     if (sel) sel.removeAllRanges();
     document.body.removeChild(div);
     return ok;
   }
-  btn.addEventListener('click', function () {
-    var article = document.getElementById('article');
+  document.getElementById('copyBtn').addEventListener('click', function () {
     var html = article.innerHTML;
     var text = article.innerText;
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
@@ -98,12 +137,12 @@
         'text/plain': new Blob([text], { type: 'text/plain' })
       });
       navigator.clipboard.write([item]).then(function () {
-        show('已复制（含排版），去公众号粘贴即可');
+        show('正文已复制（含排版），去公众号正文区粘贴');
       }).catch(function () {
-        show(copyRich(html) ? '已复制（含排版），去公众号粘贴即可' : '复制失败，请手动选中正文复制');
+        show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
       });
     } else {
-      show(copyRich(html) ? '已复制（含排版），去公众号粘贴即可' : '复制失败，请手动选中正文复制');
+      show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
     }
   });
 })();
