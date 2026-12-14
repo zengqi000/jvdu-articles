@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公众号文章 · 复制版</title>
+<!--
+  【重要】公众号排版复制规范（务必遵守，否则复制到公众号会丢排版）：
+  1. 微信公众号编辑器只认元素上的【内联样式 style】，不认 <style> 标签里的 CSS 规则。
+     因此下面 #article 里的每个正文元素都必须带 inline style，不能只靠 class / 标签选择器。
+  2. <style> 标签只用来渲染本地预览页面的外壳（灰底、工具栏、提示条），不参与复制。
+  3. 复制正文复制的是 #article.innerHTML，样式随元素一起走；降级路径也用富文本选中复制，绝不退回纯文本。
+  4. 公众号标题、封面、正文分三个位置填，所以工具栏固定三个按钮：复制标题 / 复制封面 / 复制正文。
+     - 复制标题：取 #article 里 h1 的纯文本。
+     - 复制封面：优先把封面图以 image blob 写入剪贴板；微信图床跨域取不到时降级复制图片 URL 并提示。
+     - 复制正文：见第 3 条。
+  5. 生成正文时直接套用下面这套公众号友好样式（字号/行高/段距/颜色/小标题/引用），不要引入 flex/grid 等公众号不支持的布局。
+  6. 正文文字标签（h1/h2/p）必须带 background:transparent，否则复制到公众号编辑器会被套上默认灰底，用户明确要求文字无底色。
+-->
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f5f6f5; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:#222; }
+  .toolbar { position:sticky; top:0; z-index:9; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;
+             padding:12px; background:#fff; border-bottom:1px solid #e8e8e8; }
+  .toolbar button { border-radius:6px; padding:9px 20px; font-size:14px; cursor:pointer; }
+  .btn-copy { background:#2f5d45; color:#fff; border:1px solid #2f5d45; }
+  .btn-copy:hover { filter:brightness(1.08); }
+  .btn-soft { background:#fff; color:#2f5d45; border:1px solid #2f5d45; }
+  .btn-soft:hover { background:#eef4f0; }
+  .toolbar span { font-size:12px; color:#666; }
+  .toast { position:fixed; left:50%; bottom:40px; transform:translateX(-50%) translateY(20px);
+           background:rgba(0,0,0,.82); color:#fff; padding:10px 20px; border-radius:6px;
+           font-size:14px; opacity:0; pointer-events:none; transition:.25s; }
+  .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn-soft" id="copyTitleBtn" type="button">复制标题</button>
+  <button class="btn-soft" id="copyCoverBtn" type="button">复制封面</button>
+  <button class="btn-copy" id="copyBtn" type="button">复制正文</button>
+  <span>标题、封面、正文分别复制，到公众号对应位置粘贴</span>
+</div>
+
+<!-- ============ 正文从这里开始 ============
+     每个正文元素都要带 inline style，样式随复制一起走。
+     下面标签的 style 是标准样式，直接套用/复制：
+     h1 : font-size:22px;line-height:1.5;font-weight:bold;color:#222;margin:0 0 18px;background:transparent;
+     h2 : font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;
+     p  : font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;
+     img: max-width:100%;height:auto;display:block;margin:18px auto;
+     blockquote: margin:18px 0;padding:10px 16px;border-left:3px solid #2f5d45;background:#f7f9f7;color:#444;font-size:16px;line-height:1.85;
+-->
+<div id="article" style="max-width:677px;margin:24px auto 60px;background:#fff;padding:24px 20px 40px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;"><h1 style="font-size:22px;line-height:1.5;font-weight:bold;color:#222;margin:0 0 18px;background:transparent;">剧是故事，日子才是人生：当五盏灯熄灭，有人把这段真实接了下去</h1><img src="https://mmbiz.qpic.cn/sz_mmbiz_jpg/p4KvqpFoS1RIDkxkNEn3HDZdAvZY0AsSKAOtqxn6sSQeWItRrUzZDBSDPgxOhQcz6VM8iaOaCWjYz0iavuqqyicJ56CZCMO2rLQ1kaTvQsiaxUI/0?wx_fmt=jpeg" alt="封面" style="max-width:100%;height:auto;display:block;margin:18px auto;"><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">纪念馆那面照片墙，我看了很久。每位在册幸存者的照片后面都亮着一盏灯，今年，有五盏灭了。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">我做软件测试做了半辈子，习惯了一个道理：再漂亮的程序，逻辑对不上就是错的。历史也一样，它不是剧本，改不了结局。</p><h2 style="font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;">有些真实，镜头拍不下</h2><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">我平时爱追现实向的剧，年代剧、家庭剧，看人物的选择和命运。可再沉的剧也是有人写好的，有结尾，有配乐，散场了就散场了。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">南京大屠杀不是。八十九年前那六周，三十万同胞罹难，几乎每隔十二秒就有一个人死在屠刀下。这不是编剧写的，是真实发生的。剧能拍出画面，拍不出那三十万个名字背后，一个个原本完整的家。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">哭墙上刻着一万零六百六十五个名字。我盯着这个数字看了半天，忽然说不出话。每一个名字，都是一个曾经活生生的人。</p><h2 style="font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;">灯灭了，但有人接着点</h2><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">登记在册的在世幸存者，只剩十九位了。一九八七年第一次统计时，是一千七百五十六位。数字一年年往下掉，看着心里发紧。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">可今年八月十五日，有六个人站出来接棒，成了第五批历史记忆传承人。他们里有幸存者后代、死难者后代，也有当年在南京做人道救援的国际友人的后代。到今天，四十四名中外人士成了传承人。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">我看着这件事，心里松了一点。灯会一盏盏灭，但总有人愿意把它接过去，重新点亮。</p><h2 style="font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;">日子才是人生，所以更要记住</h2><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">有人说，都过去八十九年了，还提它做什么。我不太同意。忘了来路的人，走不远。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">日本右翼到现在还在抹杀、歪曲这段历史。可铁证摆着，史实赖不掉。任何否认、淡化、粉饰，最后都会被真相戳破，被正义唾弃。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">我常挂在嘴边一句话：剧是故事，日子才是人生。剧里的苦难是假的，看完可以关掉；日子里的苦难是真的，忘了就真的没了。如果你身边也有人觉得过去了就算了，把这篇转给他看看。记住不是负担，是我们能给那三十万同胞，最起码的交代。</p></div>
+<!-- ============ 正文到这里结束 ============ -->
+
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  var toast = document.getElementById('toast');
+  var article = document.getElementById('article');
+  function show(msg) {
+    toast.textContent = msg; toast.classList.add('on');
+    setTimeout(function () { toast.classList.remove('on'); }, 2600);
+  }
+  // 纯文本复制降级（标题、封面URL 用；正文不用这条，正文要保留排版）
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { show(okMsg); })
+        .catch(function () { fallbackText(text, okMsg); });
+    } else { fallbackText(text, okMsg); }
+  }
+  function fallbackText(text, okMsg) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    show(ok ? okMsg : '复制失败，请手动选中复制');
+  }
+  // 复制标题：h1 的纯文本
+  document.getElementById('copyTitleBtn').addEventListener('click', function () {
+    var h1 = article.querySelector('h1');
+    if (!h1) { show('没找到标题'); return; }
+    copyText(h1.textContent.trim(), '标题已复制，去公众号标题栏粘贴');
+  });
+  // 复制封面：优先复制图片本身；微信图床跨域取不到时降级复制图片链接
+  document.getElementById('copyCoverBtn').addEventListener('click', function () {
+    var img = article.querySelector('img');
+    if (!img || !img.src) { show('没找到封面图'); return; }
+    var url = img.src;
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && window.fetch) {
+      fetch(url, { mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error('fetch failed');
+        return r.blob();
+      }).then(function (blob) {
+        var type = (blob.type && blob.type.indexOf('image') === 0) ? blob.type : 'image/png';
+        return navigator.clipboard.write([new ClipboardItem(Object.defineProperty({}, type, { value: blob, enumerable: true }))]);
+      }).then(function () { show('封面图片已复制，到公众号封面处粘贴'); })
+        .catch(function () { copyText(url, '已复制封面图链接（图片跨域，微信图床需手动下载后上传）'); });
+    } else {
+      copyText(url, '已复制封面图链接（当前环境不支持复制图片）');
+    }
+  });
+  // 复制正文：富文本优先，失败走富文本降级，绝不纯文本
+  function copyRich(html) {
+    var div = document.createElement('div');
+    div.contentEditable = 'true';
+    div.style.position = 'fixed'; div.style.left = '-9999px'; div.style.top = '0';
+    div.innerHTML = html;
+    document.body.appendChild(div);
+    var range = document.createRange();
+    range.selectNodeContents(div);
+    var sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+    div.focus();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (sel) sel.removeAllRanges();
+    document.body.removeChild(div);
+    return ok;
+  }
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var html = article.innerHTML;
+    var text = article.innerText;
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      var item = new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([text], { type: 'text/plain' })
+      });
+      navigator.clipboard.write([item]).then(function () {
+        show('正文已复制（含排版），去公众号正文区粘贴');
+      }).catch(function () {
+        show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
+      });
+    } else {
+      show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
+    }
+  });
+})();
+</script>
+</body>
+</html>
