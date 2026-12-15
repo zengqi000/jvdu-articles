@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公众号文章 · 复制版</title>
+<!--
+  【重要】公众号排版复制规范（务必遵守，否则复制到公众号会丢排版）：
+  1. 微信公众号编辑器只认元素上的【内联样式 style】，不认 <style> 标签里的 CSS 规则。
+     因此下面 #article 里的每个正文元素都必须带 inline style，不能只靠 class / 标签选择器。
+  2. <style> 标签只用来渲染本地预览页面的外壳（灰底、工具栏、提示条），不参与复制。
+  3. 复制正文复制的是 #article.innerHTML，样式随元素一起走；降级路径也用富文本选中复制，绝不退回纯文本。
+  4. 公众号标题、封面、正文分三个位置填，所以工具栏固定三个按钮：复制标题 / 复制封面 / 复制正文。
+     - 复制标题：取 #article 里 h1 的纯文本。
+     - 复制封面：优先把封面图以 image blob 写入剪贴板；微信图床跨域取不到时降级复制图片 URL 并提示。
+     - 复制正文：见第 3 条。
+  5. 生成正文时直接套用下面这套公众号友好样式（字号/行高/段距/颜色/小标题/引用），不要引入 flex/grid 等公众号不支持的布局。
+  6. 正文文字标签（h1/h2/p）必须带 background:transparent，否则复制到公众号编辑器会被套上默认灰底，用户明确要求文字无底色。
+-->
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f5f6f5; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:#222; }
+  .toolbar { position:sticky; top:0; z-index:9; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;
+             padding:12px; background:#fff; border-bottom:1px solid #e8e8e8; }
+  .toolbar button { border-radius:6px; padding:9px 20px; font-size:14px; cursor:pointer; }
+  .btn-copy { background:#2f5d45; color:#fff; border:1px solid #2f5d45; }
+  .btn-copy:hover { filter:brightness(1.08); }
+  .btn-soft { background:#fff; color:#2f5d45; border:1px solid #2f5d45; }
+  .btn-soft:hover { background:#eef4f0; }
+  .toolbar span { font-size:12px; color:#666; }
+  .toast { position:fixed; left:50%; bottom:40px; transform:translateX(-50%) translateY(20px);
+           background:rgba(0,0,0,.82); color:#fff; padding:10px 20px; border-radius:6px;
+           font-size:14px; opacity:0; pointer-events:none; transition:.25s; }
+  .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn-soft" id="copyTitleBtn" type="button">复制标题</button>
+  <button class="btn-soft" id="copyCoverBtn" type="button">复制封面</button>
+  <button class="btn-copy" id="copyBtn" type="button">复制正文</button>
+  <span>标题、封面、正文分别复制，到公众号对应位置粘贴</span>
+</div>
+
+<!-- ============ 正文从这里开始 ============
+     每个正文元素都要带 inline style，样式随复制一起走。
+     下面标签的 style 是标准样式，直接套用/复制：
+     h1 : font-size:22px;line-height:1.5;font-weight:bold;color:#222;margin:0 0 18px;background:transparent;
+     h2 : font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;
+     p  : font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;
+     img: max-width:100%;height:auto;display:block;margin:18px auto;
+     blockquote: margin:18px 0;padding:10px 16px;border-left:3px solid #2f5d45;background:#f7f9f7;color:#444;font-size:16px;line-height:1.85;
+-->
+<div id="article" style="max-width:677px;margin:24px auto 60px;background:#fff;padding:24px 20px 40px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;"><h1 style="font-size:22px;line-height:1.5;font-weight:bold;color:#222;margin:0 0 18px;background:transparent;">这起家长群接龙驱逐，像极了一部没有反派的家庭剧：剧里骂完能关掉，日子里的谁都退不了场</h1><img src="https://mmbiz.qpic.cn/mmbiz_jpg/lfsfrMPYusFPWD56TVxHWk5RgnIDdkGjgVxLHX7N7xX2EvurtGZoVFbKRHuGU3kcf8Gr9FTlpMibEwBbFh40qY7bOXLW8dMicG4mdSvrCSqxE/0?wx_fmt=jpeg" alt="封面" style="max-width:100%;height:auto;display:block;margin:18px auto;"><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">“破坏者滚蛋”，十几个家长在群里接龙。要是放在剧里，这是编剧写的一出好戏，弹幕能刷屏。可这不是剧。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">我是阿晚，在厦门做软件测试，平时爱追现实向的家庭剧。追了这么多年，我习惯了一个逻辑：剧里总得有个人物推动矛盾。可西安这桩真实的事，你找不出一个纯粹的反派。</p><h2 style="font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;">这出剧里，找不到一个坏人</h2><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">踩人的孩子鹿某，接球后退时没看身后，踩伤了赫某的手指，指骨骨折。他妈妈张女士当天道歉，转了400元，后续费用也认。这不是坏。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">赫某的妈妈杜女士，孩子在群里被发照片批评，她说父母是孩子最大的底气，于是报警、投诉、起诉。她要的不是钱，是学校相关负责人受处分。这也不是坏。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">老师呢？两名班主任精疲力尽，甚至抑郁。校长说，我们已经不知道该怎样做才能让杜女士满意。他们同样不是坏。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">我做软件测试做了半辈子，习惯看系统。一个系统崩了，往往不是某个零件坏了，而是每个环节都没大错，合在一起却跑不通。</p><h2 style="font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;">每个角色都觉得自己委屈，这才是真实</h2><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">剧里人和人吵架，观众能站队。现实里，你站不了队。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">张女士觉得，小孩在学校受伤很正常，到底犯了啥天条呢？杜女士觉得，孩子被区别对待、被当众羞辱，我报警有错吗？其他家长觉得，两个孩子的私事，凭什么耽误我孩子上课？老师觉得，我姿态放得够低了，你还去信访，我被约谈训诫。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">有人的地方就有江湖，有江湖的地方就有纷争。每个人讲的都是自己的理，合起来却成了一团乱麻。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">这出剧最扎心的地方，不是谁更委屈，而是每个人都觉得自己最委屈。</p><h2 style="font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;">剧能关掉，日子散不了场</h2><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">2025年11月的心理测试，赫某焦虑、中度强迫、可能有中度抑郁，后来诊断是儿童情绪障碍，休学了。法院判了，学校赔了钱，可校方不服，已经上诉。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">剧里到这里该有结局了。坏人受罚，好人得救。可现实是，官司打完了，孩子还没回学校。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">我常挂在嘴边一句话：剧是故事，日子才是人生。剧里的苦难是假的，看完可以关掉；日子里的苦难是真的，关不掉。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">家长群那句“破坏者滚蛋”，接龙的人第二天照常接送孩子、照常在群里发通知。可被接龙的那家人，要带着这个标签过很久。</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">我不劝谁原谅，也不劝谁认输。只希望大家在群里敲下那句话之前，先想一秒：如果我的孩子坐在对面，我还说得出这话吗？</p><p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">把这篇转给也在家长群里的人。少一点接龙，多一点将心比心，孩子的日子就好过一点。</p></div>
+<!-- ============ 正文到这里结束 ============ -->
+
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  var toast = document.getElementById('toast');
+  var article = document.getElementById('article');
+  function show(msg) {
+    toast.textContent = msg; toast.classList.add('on');
+    setTimeout(function () { toast.classList.remove('on'); }, 2600);
+  }
+  // 纯文本复制降级（标题、封面URL 用；正文不用这条，正文要保留排版）
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { show(okMsg); })
+        .catch(function () { fallbackText(text, okMsg); });
+    } else { fallbackText(text, okMsg); }
+  }
+  function fallbackText(text, okMsg) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    show(ok ? okMsg : '复制失败，请手动选中复制');
+  }
+  // 复制标题：h1 的纯文本
+  document.getElementById('copyTitleBtn').addEventListener('click', function () {
+    var h1 = article.querySelector('h1');
+    if (!h1) { show('没找到标题'); return; }
+    copyText(h1.textContent.trim(), '标题已复制，去公众号标题栏粘贴');
+  });
+  // 复制封面：优先复制图片本身；微信图床跨域取不到时降级复制图片链接
+  document.getElementById('copyCoverBtn').addEventListener('click', function () {
+    var img = article.querySelector('img');
+    if (!img || !img.src) { show('没找到封面图'); return; }
+    var url = img.src;
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && window.fetch) {
+      fetch(url, { mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error('fetch failed');
+        return r.blob();
+      }).then(function (blob) {
+        var type = (blob.type && blob.type.indexOf('image') === 0) ? blob.type : 'image/png';
+        return navigator.clipboard.write([new ClipboardItem(Object.defineProperty({}, type, { value: blob, enumerable: true }))]);
+      }).then(function () { show('封面图片已复制，到公众号封面处粘贴'); })
+        .catch(function () { copyText(url, '已复制封面图链接（图片跨域，微信图床需手动下载后上传）'); });
+    } else {
+      copyText(url, '已复制封面图链接（当前环境不支持复制图片）');
+    }
+  });
+  // 复制正文：富文本优先，失败走富文本降级，绝不纯文本
+  function copyRich(html) {
+    var div = document.createElement('div');
+    div.contentEditable = 'true';
+    div.style.position = 'fixed'; div.style.left = '-9999px'; div.style.top = '0';
+    div.innerHTML = html;
+    document.body.appendChild(div);
+    var range = document.createRange();
+    range.selectNodeContents(div);
+    var sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+    div.focus();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (sel) sel.removeAllRanges();
+    document.body.removeChild(div);
+    return ok;
+  }
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var html = article.innerHTML;
+    var text = article.innerText;
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      var item = new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([text], { type: 'text/plain' })
+      });
+      navigator.clipboard.write([item]).then(function () {
+        show('正文已复制（含排版），去公众号正文区粘贴');
+      }).catch(function () {
+        show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
+      });
+    } else {
+      show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
+    }
+  });
+})();
+</script>
+</body>
+</html>
