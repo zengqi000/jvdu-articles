@@ -36,9 +36,9 @@
 <body>
 <div class="toolbar">
   <button class="btn-soft" id="copyTitleBtn" type="button">复制标题</button>
-  <button class="btn-soft" id="copyCoverBtn" type="button">复制封面</button>
+  <button class="btn-soft" id="copyCoverBtn" type="button">查看封面</button>
   <button class="btn-copy" id="copyBtn" type="button">复制正文</button>
-  <span>标题、封面、正文分别复制，到公众号对应位置粘贴</span>
+  <span>标题可复制，封面点开预览/下载，正文复制后粘贴到公众号</span>
 </div>
 
 <!-- ============ 正文从这里开始 ============
@@ -116,11 +116,10 @@
     if (!h1) { show('没找到标题'); return; }
     copyText(h1.textContent.trim(), '标题已复制，去公众号标题栏粘贴');
   });
-  // 复制封面：优先复制图片本身；微信图床跨域取不到时降级复制图片链接
-  document.getElementById('copyCoverBtn').addEventListener('click', function () {
-    var img = article.querySelector('img');
-    if (!img || !img.src) { show('没找到封面图'); return; }
-    var url = img.src;
+  // 查看封面：点击弹出封面大图预览，可下载到本地（手机长按图片也能保存），预览内保留复制图片到剪贴板
+  var coverModal = null;
+  function closeCoverModal() { if (coverModal) { coverModal.parentNode && coverModal.parentNode.removeChild(coverModal); coverModal = null; } }
+  function copyCoverImage(url) {
     if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && window.fetch) {
       fetch(url, { mode: 'cors' }).then(function (r) {
         if (!r.ok) throw new Error('fetch failed');
@@ -133,6 +132,60 @@
     } else {
       copyText(url, '已复制封面图链接（当前环境不支持复制图片）');
     }
+  }
+  function downloadCover(url) {
+    if (window.fetch) {
+      fetch(url, { mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error('fetch failed');
+        return r.blob();
+      }).then(function (blob) {
+        var obj = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = obj; a.download = '封面.jpg';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(obj); }, 3000);
+        show('封面已开始下载');
+      }).catch(function () {
+        window.open(url, '_blank');
+        show('已打开封面，长按图片或右键另存为即可保存');
+      });
+    } else {
+      window.open(url, '_blank');
+      show('已打开封面，长按图片或右键另存为即可保存');
+    }
+  }
+  document.getElementById('copyCoverBtn').addEventListener('click', function () {
+    var img = article.querySelector('img');
+    if (!img || !img.src) { show('没找到封面图'); return; }
+    var url = img.src;
+    closeCoverModal();
+    var mask = document.createElement('div');
+    mask.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;');
+    var big = document.createElement('img');
+    big.src = url; big.alt = '封面';
+    big.setAttribute('style', 'max-width:100%;max-height:70vh;height:auto;display:block;border-radius:4px;');
+    var tip = document.createElement('div');
+    tip.textContent = '手机上长按图片保存到相册，或点下方下载封面';
+    tip.setAttribute('style', 'color:#eee;font-size:12px;margin:14px 0 2px;text-align:center;');
+    var btns = document.createElement('div');
+    btns.setAttribute('style', 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px;');
+    var dl = document.createElement('button');
+    dl.type = 'button'; dl.textContent = '下载封面';
+    dl.setAttribute('style', 'background:#2f5d45;color:#fff;border:1px solid #2f5d45;border-radius:6px;padding:9px 20px;font-size:14px;cursor:pointer;');
+    dl.onclick = function () { downloadCover(url); };
+    var cp = document.createElement('button');
+    cp.type = 'button'; cp.textContent = '复制封面图片';
+    cp.setAttribute('style', 'background:#fff;color:#2f5d45;border:1px solid #2f5d45;border-radius:6px;padding:9px 20px;font-size:14px;cursor:pointer;');
+    cp.onclick = function () { copyCoverImage(url); };
+    var cls = document.createElement('button');
+    cls.type = 'button'; cls.textContent = '关闭';
+    cls.setAttribute('style', 'background:transparent;color:#eee;border:1px solid #888;border-radius:6px;padding:9px 20px;font-size:14px;cursor:pointer;');
+    cls.onclick = closeCoverModal;
+    btns.appendChild(dl); btns.appendChild(cp); btns.appendChild(cls);
+    mask.appendChild(big); mask.appendChild(tip); mask.appendChild(btns);
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeCoverModal(); });
+    document.body.appendChild(mask);
+    coverModal = mask;
   });
   // 复制正文：富文本优先，失败走富文本降级，绝不纯文本
   function copyRich(html) {
