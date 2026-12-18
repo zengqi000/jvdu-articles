@@ -16,15 +16,10 @@
      - 复制标题：取 #article 里 h1 的纯文本。
      - 查看封面：点击弹出封面大图预览，提供下载封面（手机可长按图片保存）和复制封面图片；微信图床跨域时下载降级为打开原图。
      - 复制正文：见第 3 条。
-  4.1 【编辑状态，用户明确要求】在线稿打开后 #article 即处于可编辑状态（contenteditable），用户能直接改文字；
-      工具栏另加「保存编辑」「放弃修改」两个按钮：
-      - 保存编辑：把当前 #article.innerHTML 存进 localStorage（按链接隔离），刷新/重开自动恢复；
-        同时把整页 HTML 作为文件导出下载，用户可把这个文件交回来重新上线（publish_article.py --force，链接不变）。
-        在线稿是 GitHub Pages 静态页，浏览器不能写回仓库，所以「保存」= 本地保存 + 导出可重新上线的 HTML。
-      - 放弃修改：清掉本地保存的内容，恢复到本页初始稿。
-      - 编辑只在预览外壳层，contenteditable 属性挂在 #article 上、不进 innerHTML，不影响复制到公众号。
-  5. 生成正文时直接套用下面这套公众号友好样式（字号/行高/段距/颜色/小标题/引用），不要引入 flex/grid 等公众号不支持的布局。
-  6. 正文文字标签（h1/h2/p）必须带 background:transparent，否则复制到公众号编辑器会被套上默认灰底，用户明确要求文字无底色。
+  5. 页面只读，不做在线编辑/保存功能（用户 2026-12-18 明确要求删除「保存编辑」「放弃修改」两个按钮及编辑状态）。
+     要改正文就改本地排版稿后重新上线（publish_article.py --force，链接不变）。
+  6. 生成正文时直接套用下面这套公众号友好样式（字号/行高/段距/颜色/小标题/引用），不要引入 flex/grid 等公众号不支持的布局。
+  7. 正文文字标签（h1/h2/p）必须带 background:transparent，否则复制到公众号编辑器会被套上默认灰底，用户明确要求文字无底色。
 -->
 <style>
   * { box-sizing:border-box; }
@@ -41,9 +36,6 @@
            background:rgba(0,0,0,.82); color:#fff; padding:10px 20px; border-radius:6px;
            font-size:14px; opacity:0; pointer-events:none; transition:.25s; }
   .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
-  /* 编辑状态只在本地预览外壳上显示虚线框，不进 #article 的 innerHTML，不影响复制到公众号 */
-  #article[contenteditable="true"] { outline:1px dashed #b9c9bf; outline-offset:8px; }
-  .edit-tip { font-size:12px; color:#2f5d45; }
 </style>
 </head>
 <body>
@@ -51,9 +43,7 @@
   <button class="btn-soft" id="copyTitleBtn" type="button">复制标题</button>
   <button class="btn-soft" id="copyCoverBtn" type="button">查看封面</button>
   <button class="btn-copy" id="copyBtn" type="button">复制正文</button>
-  <button class="btn-soft" id="saveBtn" type="button">保存编辑</button>
-  <button class="btn-soft" id="discardBtn" type="button">放弃修改</button>
-  <span class="edit-tip">正文可直接改，改完点「保存编辑」；保存会存到本地并下载一份可重新上线的 HTML</span>
+  <span>标题可复制，封面点开预览/下载，正文复制后粘贴到公众号</span>
 </div>
 
 <!-- ============ 正文从这里开始 ============
@@ -224,54 +214,6 @@
     } else {
       show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
     }
-  });
-
-  // ===== 编辑状态与保存（用户明确要求：生成的文章链接打开即可编辑，编辑后可保存） =====
-  // 在线稿是 GitHub Pages 静态页，浏览器不能写回仓库，所以「保存」= 存本地 localStorage
-  // （按链接隔离，刷新/重开自动恢复）＋ 导出一份完整 HTML，用户交回来即可重新上线（链接不变）。
-  var EDIT_KEY = 'wb_article_edit:' + location.pathname;
-  var originalHTML = article.innerHTML;  // 页面初始稿，用于「放弃修改」还原
-  var exportName = (location.pathname.split('/').pop() || 'article').replace(/\.html?$/i, '') + '-已编辑.html';
-
-  article.setAttribute('contenteditable', 'true');
-  article.setAttribute('spellcheck', 'false');
-
-  try {
-    var savedEdit = localStorage.getItem(EDIT_KEY);
-    if (savedEdit) {
-      article.innerHTML = savedEdit;
-      show('已恢复上次保存的编辑内容');
-    }
-  } catch (e) {}
-
-  function exportEditedHTML() {
-    closeCoverModal();
-    var clone = document.documentElement.cloneNode(true);
-    var cToast = clone.querySelector('#toast');
-    if (cToast) { cToast.textContent = ''; cToast.className = 'toast'; }
-    var cArticle = clone.querySelector('#article');
-    if (cArticle) { cArticle.innerHTML = article.innerHTML; }
-    var out = '<!DOCTYPE html>\n' + clone.outerHTML;
-    var blob = new Blob([out], { type: 'text/html;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url; a.download = exportName;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-  }
-
-  document.getElementById('saveBtn').addEventListener('click', function () {
-    var html = article.innerHTML;
-    var ok = true;
-    try { localStorage.setItem(EDIT_KEY, html); } catch (e) { ok = false; }
-    exportEditedHTML();
-    show(ok ? '已保存到本地，并下载了可重新上线的 HTML' : '本地存储不可用，已下载可重新上线的 HTML');
-  });
-
-  document.getElementById('discardBtn').addEventListener('click', function () {
-    try { localStorage.removeItem(EDIT_KEY); } catch (e) {}
-    article.innerHTML = originalHTML;
-    show('已放弃修改，恢复初始稿');
   });
 })();
 </script>
