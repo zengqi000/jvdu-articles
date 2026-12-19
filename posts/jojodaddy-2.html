@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 微信图床(mmbiz.qpic.cn)防盗链：带外站 Referer 会返回占位图，整页禁止发送 Referer 才能显示真封面 -->
+<meta name="referrer" content="no-referrer">
+<title>公众号文章 · 复制版</title>
+<!--
+  【重要】公众号排版复制规范（务必遵守，否则复制到公众号会丢排版）：
+  1. 微信公众号编辑器只认元素上的【内联样式 style】，不认 <style> 标签里的 CSS 规则。
+     因此下面 #article 里的每个正文元素都必须带 inline style，不能只靠 class / 标签选择器。
+  2. <style> 标签只用来渲染本地预览页面的外壳（灰底、工具栏、提示条），不参与复制。
+  3. 复制正文复制的是 #article.innerHTML，样式随元素一起走；降级路径也用富文本选中复制，绝不退回纯文本。
+  4. 公众号标题、封面、正文分三个位置填，所以工具栏固定三个按钮：复制标题 / 查看封面 / 复制正文。
+     - 复制标题：取 #article 里 h1 的纯文本。
+     - 查看封面：点击弹出封面大图预览，提供下载封面（手机可长按图片保存）和复制封面图片；微信图床跨域时下载降级为打开原图。
+     - 复制正文：见第 3 条。
+  5. 页面只读，不做在线编辑/保存功能（用户 2026-12-18 明确要求删除「保存编辑」「放弃修改」两个按钮及编辑状态）。
+     要改正文就改本地排版稿后重新上线（publish_article.py --force，链接不变）。
+  6. 生成正文时直接套用下面这套公众号友好样式（字号/行高/段距/颜色/小标题/引用），不要引入 flex/grid 等公众号不支持的布局。
+  7. 正文文字标签（h1/h2/p）必须带 background:transparent，否则复制到公众号编辑器会被套上默认灰底，用户明确要求文字无底色。
+-->
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f5f6f5; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:#222; }
+  .toolbar { position:sticky; top:0; z-index:9; display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap;
+             padding:12px; background:#fff; border-bottom:1px solid #e8e8e8; }
+  .toolbar button { border-radius:6px; padding:9px 20px; font-size:14px; cursor:pointer; }
+  .btn-copy { background:#2f5d45; color:#fff; border:1px solid #2f5d45; }
+  .btn-copy:hover { filter:brightness(1.08); }
+  .btn-soft { background:#fff; color:#2f5d45; border:1px solid #2f5d45; }
+  .btn-soft:hover { background:#eef4f0; }
+  .toolbar span { font-size:12px; color:#666; }
+  .toast { position:fixed; left:50%; bottom:40px; transform:translateX(-50%) translateY(20px);
+           background:rgba(0,0,0,.82); color:#fff; padding:10px 20px; border-radius:6px;
+           font-size:14px; opacity:0; pointer-events:none; transition:.25s; }
+  .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="toolbar">
+  <button class="btn-soft" id="copyTitleBtn" type="button">复制标题</button>
+  <button class="btn-soft" id="copyCoverBtn" type="button">查看封面</button>
+  <button class="btn-copy" id="copyBtn" type="button">复制正文</button>
+  <span>标题可复制，封面点开预览/下载，正文复制后粘贴到公众号</span>
+</div>
+
+<!-- ============ 正文从这里开始 ============
+     每个正文元素都要带 inline style，样式随复制一起走。
+     下面标签的 style 是标准样式，直接套用/复制：
+     h1 : font-size:22px;line-height:1.5;font-weight:bold;color:#222;margin:0 0 18px;background:transparent;
+     h2 : font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;
+     p  : font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;
+     img: max-width:100%;height:auto;display:block;margin:18px auto;
+     blockquote: margin:18px 0;padding:10px 16px;border-left:3px solid #2f5d45;background:#f7f9f7;color:#444;font-size:16px;line-height:1.85;
+-->
+<div id="article" style="max-width:677px;margin:24px auto 60px;background:#fff;padding:24px 20px 40px;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;">
+  <h1 style="font-size:22px;line-height:1.5;font-weight:bold;color:#222;margin:0 0 18px;background:transparent;">孩子写作业磨叽到半夜，不是脑子笨，是这6个习惯还没养起来</h1>
+  <img src="https://mmbiz.qpic.cn/sz_mmbiz_jpg/JoGYdeHYYicmd3Yzo6R7OG5ZHCZ73uX0XXAo7gec151R0gqwic4UDTpUs6byVH7JyDHetTibp8W6ZGXiayibjsYRsEribxmWA5ZInKFP1ibfR6qAlg/0?wx_fmt=jpeg" alt="封面" referrerpolicy="no-referrer" style="max-width:100%;height:auto;display:block;margin:18px auto;">
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">晚上八点多，JOJO把作业本往桌上一摊，笔帽在嘴里咬了半天，头一道题还没落笔。我凑过去瞅了一眼，不是不会，是白天课上没听懂的那块儿正卡着他呢。</p>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">我陪着JOJO从学说话、学走路，到背上书包上学，这些年当爹当下来，有个感受越来越清楚。班上那些学得轻松的孩子，脑瓜未必比咱家孩子灵，补习班也未必报得多。<strong>真拉开差距的，是每天雷打不动的那几个小动作。</strong>脑瓜这东西，天生的成分大，可习惯是能一点一点养出来的。</p>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">这些习惯掰开说有6个。我不挨个给你念经，按啥时候做分成三块，听着好记，上手也容易。</p>
+  <h2 style="font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;">一、每天放学后的三件小事</h2>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">头一件，头天晚上花几分钟翻翻第二天要学啥。不用把新课的题全做一遍，没那必要。就是看看明天讲啥，哪儿看不懂画个记号，第二天老师讲到那儿，耳朵自然就竖起来了。带着问号进课堂，跟脑袋空着坐那儿，头两天看不出啥，一学期攒下来差别就出来了。</p>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">第二件，回家别急着动笔。不少孩子书包一撂，抓过本子就写，写不动就卡壳，越卡越烦躁，一晚上净跟作业较劲了。学得顺的孩子，大多会先花几分钟，把今天课上讲了啥在脑子里过一遍，翻翻书、理理笔记，等头绪清楚了再写。<strong>这不是耽误工夫，是把作业变成巩固，省得边写边猜。</strong></p>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">第三件，有不懂的当天就问，别攒着。小孩要面子，怕问出来让人笑话，不懂也憋着。可知识这东西一环扣一环，前头一处没听懂，后头一大片都跟着不明白。课上问老师，课下问同学，都成。<strong>开口问不丢人，是趁窟窿还小把它堵上。</strong></p>
+  <h2 style="font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;">二、每周专门翻一回错题本</h2>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;"><strong>错题本不是抄题本。</strong>不少孩子把题抄得工工整整，往那一放就再没动过。抄得再齐整也没用，得在旁边标清楚错在哪儿。是审题看漏了条件，是公式记串了，还是压根没思路。每周定个时间，把这一周的错题重做一遍。改完就扔的孩子，下回还掉同一个坑里。盯着错题使劲，花的时间不多，还实在。</p>
+  <h2 style="font-size:18px;line-height:1.6;font-weight:bold;color:#2f5d45;margin:30px 0 14px;background:transparent;">三、考完试和写作业的先后</h2>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">先说考完试。<strong>分数拿来看看就得了，别拿来给自己判刑。</strong>一次没考好就蔫了，觉得自己不是读书的料，这是不少孩子的通病。学得好的孩子也考砸过，闷一阵，很快就缓过来，琢磨的是哪道题丢了分、下回咋补。心理学里有个说法叫成长型思维，说白了就是信能力能靠努力慢慢长，不把一次分数跟自己聪不聪明拴一块儿。</p>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">再说写作业的先后。一堆作业摆面前，先做哪样后做哪样，有讲究。同样是写作业，有的孩子磨叽到半夜，有的不到一个钟头就写完，还能腾出工夫看会儿闲书，差就差在会不会排先后。趁脑子清亮，先把难的、分量重的啃下来，简单的往后放。手机搁远点，零食收起来，心里得明白眼下哪件事更要紧。</p>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">话说到这儿，我得跟当爹当妈的提个醒。这6条看着不难，想让孩子一下子全做到，十有八九要碰钉子。我自己就栽过，一口气给JOJO列过一长串，孩子当面点头，转脸该咋样还咋样。后来学乖了，先挑一两样好上手的，坚持一阵稳住了，再添下一样。</p>
+  <blockquote style="margin:18px 0;padding:10px 16px;border-left:3px solid #2f5d45;background:#f7f9f7;color:#444;font-size:16px;line-height:1.85;">习惯不是一天长出来的，急不得。</blockquote>
+  <p style="font-size:16px;line-height:1.85;color:#222;margin:0 0 18px;letter-spacing:.3px;background:transparent;">这6条你要是怕记不住，就存下来，或者转给家里那个天天陪着写作业的人看看。不用全做到，挑一两条，从今晚就试。孩子把每天的日子顺明白了，成绩是跟着来的事。</p>
+</div>
+<!-- ============ 正文到这里结束 ============ -->
+
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  var toast = document.getElementById('toast');
+  var article = document.getElementById('article');
+  function show(msg) {
+    toast.textContent = msg; toast.classList.add('on');
+    setTimeout(function () { toast.classList.remove('on'); }, 2600);
+  }
+  // 纯文本复制降级（标题、封面URL 用；正文不用这条，正文要保留排版）
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { show(okMsg); })
+        .catch(function () { fallbackText(text, okMsg); });
+    } else { fallbackText(text, okMsg); }
+  }
+  function fallbackText(text, okMsg) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    show(ok ? okMsg : '复制失败，请手动选中复制');
+  }
+  // 复制标题：h1 的纯文本
+  document.getElementById('copyTitleBtn').addEventListener('click', function () {
+    var h1 = article.querySelector('h1');
+    if (!h1) { show('没找到标题'); return; }
+    copyText(h1.textContent.trim(), '标题已复制，去公众号标题栏粘贴');
+  });
+  // 查看封面：点击弹出封面大图预览，可下载到本地（手机长按图片也能保存），预览内保留复制图片到剪贴板
+  var coverModal = null;
+  function closeCoverModal() { if (coverModal) { coverModal.parentNode && coverModal.parentNode.removeChild(coverModal); coverModal = null; } }
+  function copyCoverImage(url) {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write && window.fetch) {
+      fetch(url, { mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error('fetch failed');
+        return r.blob();
+      }).then(function (blob) {
+        var type = (blob.type && blob.type.indexOf('image') === 0) ? blob.type : 'image/png';
+        return navigator.clipboard.write([new ClipboardItem(Object.defineProperty({}, type, { value: blob, enumerable: true }))]);
+      }).then(function () { show('封面图片已复制，到公众号封面处粘贴'); })
+        .catch(function () { copyText(url, '已复制封面图链接（图片跨域，微信图床需手动下载后上传）'); });
+    } else {
+      copyText(url, '已复制封面图链接（当前环境不支持复制图片）');
+    }
+  }
+  function downloadCover(url) {
+    if (window.fetch) {
+      fetch(url, { mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error('fetch failed');
+        return r.blob();
+      }).then(function (blob) {
+        var obj = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = obj; a.download = '封面.jpg';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(obj); }, 3000);
+        show('封面已开始下载');
+      }).catch(function () {
+        window.open(url, '_blank');
+        show('已打开封面，长按图片或右键另存为即可保存');
+      });
+    } else {
+      window.open(url, '_blank');
+      show('已打开封面，长按图片或右键另存为即可保存');
+    }
+  }
+  document.getElementById('copyCoverBtn').addEventListener('click', function () {
+    var img = article.querySelector('img');
+    if (!img || !img.src) { show('没找到封面图'); return; }
+    var url = img.src;
+    closeCoverModal();
+    var mask = document.createElement('div');
+    mask.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,.86);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;');
+    var big = document.createElement('img');
+    big.alt = '封面';
+    big.referrerPolicy = 'no-referrer';
+    big.setAttribute('referrerpolicy', 'no-referrer');
+    big.setAttribute('style', 'max-width:100%;max-height:70vh;height:auto;display:block;border-radius:4px;');
+    big.src = url;
+    var tip = document.createElement('div');
+    tip.textContent = '手机上长按图片保存到相册，或点下方下载封面';
+    tip.setAttribute('style', 'color:#eee;font-size:12px;margin:14px 0 2px;text-align:center;');
+    var btns = document.createElement('div');
+    btns.setAttribute('style', 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px;');
+    var dl = document.createElement('button');
+    dl.type = 'button'; dl.textContent = '下载封面';
+    dl.setAttribute('style', 'background:#2f5d45;color:#fff;border:1px solid #2f5d45;border-radius:6px;padding:9px 20px;font-size:14px;cursor:pointer;');
+    dl.onclick = function () { downloadCover(url); };
+    var cp = document.createElement('button');
+    cp.type = 'button'; cp.textContent = '复制封面图片';
+    cp.setAttribute('style', 'background:#fff;color:#2f5d45;border:1px solid #2f5d45;border-radius:6px;padding:9px 20px;font-size:14px;cursor:pointer;');
+    cp.onclick = function () { copyCoverImage(url); };
+    var cls = document.createElement('button');
+    cls.type = 'button'; cls.textContent = '关闭';
+    cls.setAttribute('style', 'background:transparent;color:#eee;border:1px solid #888;border-radius:6px;padding:9px 20px;font-size:14px;cursor:pointer;');
+    cls.onclick = closeCoverModal;
+    btns.appendChild(dl); btns.appendChild(cp); btns.appendChild(cls);
+    mask.appendChild(big); mask.appendChild(tip); mask.appendChild(btns);
+    mask.addEventListener('click', function (e) { if (e.target === mask) closeCoverModal(); });
+    document.body.appendChild(mask);
+    coverModal = mask;
+  });
+  // 复制正文：富文本优先，失败走富文本降级，绝不纯文本
+  function copyRich(html) {
+    var div = document.createElement('div');
+    div.contentEditable = 'true';
+    div.style.position = 'fixed'; div.style.left = '-9999px'; div.style.top = '0';
+    div.innerHTML = html;
+    document.body.appendChild(div);
+    var range = document.createRange();
+    range.selectNodeContents(div);
+    var sel = window.getSelection();
+    sel.removeAllRanges(); sel.addRange(range);
+    div.focus();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    if (sel) sel.removeAllRanges();
+    document.body.removeChild(div);
+    return ok;
+  }
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var html = article.innerHTML;
+    var text = article.innerText;
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      var item = new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([text], { type: 'text/plain' })
+      });
+      navigator.clipboard.write([item]).then(function () {
+        show('正文已复制（含排版），去公众号正文区粘贴');
+      }).catch(function () {
+        show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
+      });
+    } else {
+      show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
+    }
+  });
+})();
+</script>
+</body>
+</html>
