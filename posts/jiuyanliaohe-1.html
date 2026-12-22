@@ -26,11 +26,15 @@
            background:rgba(0,0,0,.82); color:#fff; padding:10px 20px; border-radius:6px;
            font-size:14px; opacity:0; pointer-events:none; transition:.25s; }
   .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
+  .btn-pub { background:#fff; color:#8A5A33; border:1px solid #8A5A33; }
+  .btn-pub:hover { background:#FBF1E7; }
+  .btn-pub.done { background:#EAF1EB; color:#2F5D45; border-color:#2F5D45; cursor:default; }
 </style>
 </head>
 <body>
 <div class="toolbar">
   <button class="btn-copy" id="copyBtn" type="button">复制到公众号</button>
+  <button class="btn-pub" id="pubBtn" type="button">标为已发布</button>
   <span>点一下即可复制全文（含排版），到公众号编辑器 Ctrl/Cmd+V 粘贴</span>
 </div>
 
@@ -118,6 +122,36 @@
     catch (e) { show('复制失败，请手动选中正文复制'); }
     document.body.removeChild(ta);
   }
+
+  // 标为已发布：由已授权的账号管理页静默写入云端，结果回传本页提示
+  var pubMsgHandler = null;
+  document.getElementById('pubBtn').addEventListener('click', function () {
+    var btn = this;
+    var url = location.href.split('?')[0].split('#')[0];
+    var art = document.getElementById('article');
+    var h1 = art ? art.querySelector('h1') : null;
+    var title = h1 ? h1.textContent.trim() : '';
+    var done = false;
+    var frame = document.createElement('iframe');
+    frame.setAttribute('style', 'position:fixed;left:-9999px;width:1px;height:1px;border:0;');
+    function finish(ok, msg) {
+      if (done) return; done = true;
+      if (pubMsgHandler) { window.removeEventListener('message', pubMsgHandler); pubMsgHandler = null; }
+      if (frame.parentNode) frame.parentNode.removeChild(frame);
+      clearTimeout(timer);
+      show(msg);
+      if (ok) { btn.textContent = '已发布'; btn.classList.add('done'); btn.disabled = true; }
+    }
+    pubMsgHandler = function (e) {
+      if (!e.data || e.data.type !== 'wb-pub-done') return;
+      finish(!!e.data.ok, e.data.ok ? '已把这篇文章改为「已发布」' : ('状态修改失败：' + (e.data.reason || '云端未找到这篇文章记录')));
+    };
+    window.addEventListener('message', pubMsgHandler);
+    var timer = setTimeout(function () { finish(false, '连接超时，请稍后重试'); }, 20000);
+    frame.src = 'https://wechat-account-admin.app.workbuddy.host/?sharecode=PCSNU2OBSG&act=pub&silent=1'
+      + '&url=' + encodeURIComponent(url) + '&title=' + encodeURIComponent(title);
+    document.body.appendChild(frame);
+  });
 })();
 </script>
 </body>

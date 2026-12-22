@@ -29,6 +29,9 @@
   .btn-copy:hover { filter:brightness(1.08); }
   .btn-soft { background:#fff; color:#2f5d45; border:1px solid #2f5d45; }
   .btn-soft:hover { background:#eef4f0; }
+  .btn-pub { background:#fff; color:#8A5A33; border:1px solid #8A5A33; }
+  .btn-pub:hover { background:#FBF1E7; }
+  .btn-pub.done { background:#EAF1EB; color:#2F5D45; border-color:#2F5D45; cursor:default; }
   .toolbar span { font-size:12px; color:#666; }
   .toast { position:fixed; left:50%; bottom:40px; transform:translateX(-50%) translateY(20px);
            background:rgba(0,0,0,.82); color:#fff; padding:10px 20px; border-radius:6px;
@@ -41,6 +44,7 @@
   <button class="btn-soft" id="copyTitleBtn" type="button">复制标题</button>
   <button class="btn-soft" id="copyCoverBtn" type="button">查看封面</button>
   <button class="btn-copy" id="copyBtn" type="button">复制正文</button>
+  <button class="btn-pub" id="pubBtn" type="button">标为已发布</button>
   <span>标题可复制，封面点开预览/下载，正文复制后粘贴到公众号</span>
 </div>
 
@@ -211,6 +215,36 @@
     } else {
       show(copyRich(html) ? '正文已复制（含排版），去公众号正文区粘贴' : '复制失败，请手动选中正文复制');
     }
+  });
+
+  // 标为已发布：由已授权的账号管理页静默写入云端，结果回传本页提示
+  var pubMsgHandler = null;
+  document.getElementById('pubBtn').addEventListener('click', function () {
+    var btn = this;
+    var url = location.href.split('?')[0].split('#')[0];
+    var art = document.getElementById('article');
+    var h1 = art ? art.querySelector('h1') : null;
+    var title = h1 ? h1.textContent.trim() : '';
+    var done = false;
+    var frame = document.createElement('iframe');
+    frame.setAttribute('style', 'position:fixed;left:-9999px;width:1px;height:1px;border:0;');
+    function finish(ok, msg) {
+      if (done) return; done = true;
+      if (pubMsgHandler) { window.removeEventListener('message', pubMsgHandler); pubMsgHandler = null; }
+      if (frame.parentNode) frame.parentNode.removeChild(frame);
+      clearTimeout(timer);
+      show(msg);
+      if (ok) { btn.textContent = '已发布'; btn.classList.add('done'); btn.disabled = true; }
+    }
+    pubMsgHandler = function (e) {
+      if (!e.data || e.data.type !== 'wb-pub-done') return;
+      finish(!!e.data.ok, e.data.ok ? '已把这篇文章改为「已发布」' : ('状态修改失败：' + (e.data.reason || '云端未找到这篇文章记录')));
+    };
+    window.addEventListener('message', pubMsgHandler);
+    var timer = setTimeout(function () { finish(false, '连接超时，请稍后重试'); }, 20000);
+    frame.src = 'https://wechat-account-admin.app.workbuddy.host/?sharecode=PCSNU2OBSG&act=pub&silent=1'
+      + '&url=' + encodeURIComponent(url) + '&title=' + encodeURIComponent(title);
+    document.body.appendChild(frame);
   });
 })();
 </script>
